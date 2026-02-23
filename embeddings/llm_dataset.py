@@ -38,8 +38,27 @@ if __name__=="__main__":
     with open(sys.argv[1], "r", encoding="utf-8") as f:
         raw_text = f.read()
 
-    dataloader = create_dataloader_v1(raw_text, batch_size=8, max_length=4, stride=4, shuffle=False)
+    # Create a dataloader
+    context_length = 4
+    dataloader = create_dataloader_v1(raw_text, batch_size=8, max_length=context_length, stride=context_length, shuffle=False)
+
+    # set the vocab size and the embedding size
+    tokenizer = tiktoken.get_encoding("o200k_base")
+    vocab_size = tokenizer.n_vocab
+    embedding_dim = 256
+
+    # define the token embedding layer
+    token_embedding_layer = torch.nn.Embedding(vocab_size, embedding_dim)
+    # define the position embedding layer, using absolute position embeddings
+    pos_embedding_layer = torch.nn.Embedding(context_length, embedding_dim)
+
     data_iter = iter(dataloader)
     inputs, targets = next(data_iter)
-    print(f"inputs: {inputs}")
-    print(f"targets: {targets}")
+    print(inputs.shape)
+
+    token_embeddings = token_embedding_layer(inputs)
+
+    pos_embeddings = pos_embedding_layer(torch.arange(context_length))
+
+    inputs_embeddings = token_embeddings + pos_embeddings
+    print(inputs_embeddings)
